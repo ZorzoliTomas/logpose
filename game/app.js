@@ -87,15 +87,39 @@
 
   // ---------------------------------------------------------------- estado
   let ALL = [], BY_ID = new Map(), ARCS = [];
-  let settings = load('settings', { animeOnly: false });
+  // Dificultades: cada nivel suma a los del anterior (el campo `tier` lo calcula
+  // scripts/rank_characters.py según cuánto aparece cada personaje).
+  const LEVELS = [
+    { id: 1, name: 'Grumete', desc: 'Los más conocidos: Mugiwaras, Yonkou, almirantes y villanos principales.' },
+    { id: 2, name: 'Pirata', desc: 'Suma a los personajes importantes de cada arco.' },
+    { id: 3, name: 'Supernova', desc: 'Suma secundarios con pocas apariciones.' },
+    { id: 4, name: 'Yonkou', desc: 'Todos los personajes, hasta los que salen en un par de viñetas.' },
+  ];
+  let settings = Object.assign({ animeOnly: false, level: 2 }, load('settings', {}));
   let mode = 'daily';
   let game = null;   // { mode, key, targetId, guesses:[ids], status:'playing'|'won'|'lost', hints:[bool] }
   let suggestionIdx = -1, currentSuggestions = [];
 
+  const level = () => LEVELS.find(l => l.id === settings.level) || LEVELS[1];
   const guessable = () => ALL.filter(c => !settings.animeOnly || c.inAnime);
-  const answerPool = () => ALL.filter(c => c.canBeAnswer && (!settings.animeOnly || c.inAnime))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const poolKey = () => settings.animeOnly ? 'anime' : 'all';
+  const poolFor = lv => ALL.filter(c => c.canBeAnswer && (c.tier ?? 4) <= lv && (!settings.animeOnly || c.inAnime));
+  const answerPool = () => poolFor(level().id).sort((a, b) => a.id.localeCompare(b.id));
+  const poolKey = () => `${settings.animeOnly ? 'anime' : 'all'}:${level().id}`;
+
+  // Antes de las dificultades las claves no tenían nivel: eran partidas con todos (Yonkou).
+  function migrateOldKeys() {
+    const old = new RegExp(`^${STORE}((?:daily:[^:]+|stats|free):(?:all|anime))$`);
+    Object.keys(localStorage).forEach(k => {
+      const m = k.match(old);
+      if (!m) return;
+      if (localStorage.getItem(`${k}:4`) === null) {
+        const v = JSON.parse(localStorage.getItem(k));
+        if (v && v.key) v.key = `${m[1]}:4`;
+        localStorage.setItem(`${k}:4`, JSON.stringify(v));
+      }
+      localStorage.removeItem(k);
+    });
+  }
 
   // ---------------------------------------------------------------- comparación
   const zoanFamily = t => t.startsWith('Zoan') ? 'Zoan' : t;
@@ -228,12 +252,26 @@
     renderResult();
   }
 
+  function renderLevels() {
+    const box = $('#levels');
+    box.innerHTML = LEVELS.map(l => {
+      const on = l.id === level().id;
+      const bars = [1, 2, 3, 4].map(i => `<span class="${i <= l.id ? 'on' : ''}"></span>`).join('');
+      return `<button type="button" class="level lv${l.id}" role="radio" aria-checked="${on}" data-level="${l.id}"
+          aria-label="${esc(l.name)}, ${fmtNum(poolFor(l.id).length)} personajes"><span class="bars" aria-hidden="true">${bars}</span>${esc(l.name)}
+          <span class="cnt">${fmtNum(poolFor(l.id).length)} personajes</span></button>`;
+    }).join('');
+    $('#levelDesc').textContent = level().desc;
+  }
+
   function renderInfo() {
+    renderLevels();
     const pool = answerPool().length;
     const where = settings.animeOnly ? 'del anime' : 'canon';
+    const chip = `<span class="lv-chip lv${level().id}">${esc(level().name)}</span>`;
     $('#modeInfo').innerHTML = mode === 'daily'
-      ? `Personaje del día <b>#${dayNumber()}</b> · entre <b>${fmtNum(pool)}</b> personajes ${where}`
-      : `Modo libre · entre <b>${fmtNum(pool)}</b> personajes ${where}`;
+      ? `${chip} Personaje del día <b>#${dayNumber()}</b> · entre <b>${fmtNum(pool)}</b> personajes ${where}`
+      : `${chip} Modo libre · entre <b>${fmtNum(pool)}</b> personajes ${where}`;
     const n = game.guesses.length;
     $('#attempts').textContent = n ? `${n} intento${n === 1 ? '' : 's'}` : 'Probá con cualquier personaje para empezar';
     const playing = game.status === 'playing';
@@ -336,7 +374,7 @@
       ${t.image ? `<img class="portrait" src="${esc(t.image)}" alt="">` : ''}
       <h2>${won ? '¡Bien ahí!' : 'Era'} ${won ? `Era <span>${esc(t.name)}</span>` : esc(t.name)}</h2>
       <p>${won ? `Lo encontraste en <b>${n}</b> intento${n === 1 ? '' : 's'}.` : 'Esta vez se te escapó.'}
-         ${t.clues.debutChapter ? `Debutó en el capítulo ${t.clues.debutChapter} (${esc(t.clues.debutArc)}).` : ''}</p>
+         ${t.clues.debutChapter ? `Debutó en el capítulo ${t.clues.debutChapter} (${esc(t.clues.debutArc)})` : ''}${t.chapters ? ` y aparece en ${fmtNum(t.chapters)} capítulo${t.chapters === 1 ? '' : 's'}.` : t.clues.debutChapter ? '.' : ''}</p>
       <div class="btns">
         <a class="btn alt" href="${esc(t.wikiUrl)}" target="_blank" rel="noopener">Leer sobre ${esc(t.name)} en la wiki ↗</a>
         ${game.mode === 'daily'
@@ -368,7 +406,7 @@
       const r = compare(t, BY_ID.get(id));
       return [r.gender, r.race, r.affiliation, r.region, r.fruit, r.haki, r.bounty[0], r.debut[0]].map(s => sq[s]).join('');
     });
-    const head = `Log Pose #${dayNumber()} 🧭 ${game.status === 'won' ? `${game.guesses.length} intento${game.guesses.length === 1 ? '' : 's'}` : 'me rendí'}`;
+    const head = `Log Pose #${dayNumber()} · ${level().name} 🧭 ${game.status === 'won' ? `${game.guesses.length} intento${game.guesses.length === 1 ? '' : 's'}` : 'me rendí'}`;
     const text = [head, ...lines].join('\n');
     const fallback = () => {
       // Sin permiso para el portapapeles: copiar a la vieja usanza.
@@ -452,14 +490,15 @@
     $('#statsBody').innerHTML = [
       [st.played, 'Jugadas'], [st.wins, 'Ganadas'], [st.streak, 'Racha'], [avg, 'Intentos prom.'],
     ].map(([n, l]) => `<div><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join('')
-      + `<p class="muted" style="grid-column:1/-1">Racha máxima: ${st.maxStreak}. ${settings.animeOnly ? 'Modo sin spoilers.' : ''}</p>`;
+      + `<p class="muted" style="grid-column:1/-1">Dificultad <span class="lv-chip lv${level().id}">${esc(level().name)}</span>${settings.animeOnly ? ' (sin spoilers)' : ''} · Racha máxima: ${st.maxStreak}.</p>`;
     $('#dlgStats').showModal();
   }
 
   function openSettings() {
     $('#optAnimeOnly').checked = settings.animeOnly;
-    const all = ALL.filter(c => c.canBeAnswer).length, anime = ALL.filter(c => c.canBeAnswer && c.inAnime).length;
-    $('#poolInfo').textContent = `Todos: ${fmtNum(all)} posibles respuestas · Sin spoilers: ${fmtNum(anime)}.`;
+    const inLevel = c => c.canBeAnswer && (c.tier ?? 4) <= level().id;
+    const all = ALL.filter(inLevel).length, anime = ALL.filter(c => inLevel(c) && c.inAnime).length;
+    $('#poolInfo').textContent = `En ${level().name}: ${fmtNum(all)} posibles respuestas · Sin spoilers: ${fmtNum(anime)}.`;
     $('#dlgSettings').showModal();
   }
 
@@ -479,6 +518,12 @@
     });
     document.addEventListener('click', e => { if (!e.target.closest('#search')) $('#suggestions').hidden = true; });
     document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => startMode(b.dataset.mode)));
+    $('#levels').addEventListener('click', e => {
+      const b = e.target.closest('[data-level]');
+      if (!b || Number(b.dataset.level) === settings.level) return;
+      settings.level = Number(b.dataset.level); save('settings', settings);
+      startMode(mode);
+    });
     // Rendirse pide un segundo toque para confirmar (sin ventanas emergentes).
     let giveUpTimer = null;
     $('#btnGiveUp').addEventListener('click', e => {
@@ -506,6 +551,7 @@
     buildIndex();
     wire();
     if (!load('seenHelp', false)) { save('seenHelp', true); $('#dlgHelp').showModal(); }
+    migrateOldKeys();
     startMode('daily');
     $('#guessInput').focus();
   }).catch(err => {

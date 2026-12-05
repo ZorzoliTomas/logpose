@@ -20,6 +20,7 @@ from datetime import date
 from pathlib import Path
 
 from fetch_characters import LINK, api, clean, strip_templates
+from rank_characters import add_tiers
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -546,6 +547,7 @@ def main():
         "arcs": [{"name": ARCS_ES.get(a["arc"], a["arc"]), "from": a["from"], "to": a["to"]} for a in arcs],
         "characters": out,
     }
+    add_tiers(result)   # nivel de dificultad (Grumete / Pirata / Supernova / Yonkou)
     (DATA / "game_characters.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def pct(f):

@@ -24,6 +24,9 @@
   .name a { color:inherit; text-decoration:none; }
   .name a:hover { text-decoration:underline; }
   .clues { color:var(--muted); font-size:12px; }
+  .lv { display:inline-block; font-size:11px; font-weight:700; padding:0 6px; border-radius:999px; color:#fff; margin-left:4px; vertical-align:1px; }
+  .lv1 { background:#2b8fb3; } .lv2 { background:#2c5aa0; } .lv3 { background:#7140b8; } .lv4 { background:#1d1b22; color:#e7b54a; }
+  select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
   .tag { display:inline-block; font-size:11px; padding:0 5px; border-radius:4px; background:#efe3cc; margin-top:2px; }
 </style>
 </head>
@@ -32,10 +35,17 @@
   <h1>Galería de personajes</h1>
   <input type="search" id="q" placeholder="Buscar nombre, afiliación, arco…">
   <label><input type="checkbox" id="onlyAnswers" checked> Solo posibles respuestas</label>
+  <label>Dificultad
+    <select id="tier">
+      <option value="">Todas</option>
+      <option value="1">Solo Grumete</option><option value="2">Solo Pirata (nuevos)</option>
+      <option value="3">Solo Supernova (nuevos)</option><option value="4">Solo Yonkou (nuevos)</option>
+    </select></label>
   <span id="stats">Cargando…</span>
 </header>
 <main id="grid"></main>
 <script>
+const LV = ['', 'Grumete', 'Pirata', 'Supernova', 'Yonkou'];
 const fmt = n => n == null ? null : n.toLocaleString('es-AR');
 let all = [];
 fetch('../data/game_characters.json').then(r => r.json()).then(d => { all = d.characters; render(); });
@@ -48,14 +58,15 @@ function clueLine(c) {
     (k.affiliation || 'Sin afiliación') + (k.affiliationFormer ? ' (ex)' : ''),
     [k.devilFruit.join('+') || 'Sin fruta', k.haki.length ? 'Haki: ' + k.haki.join(', ') : 'Sin haki'].join(' · '),
     bounty,
-    k.debutChapter ? `Cap. ${k.debutChapter} (${k.debutArc})` : 'Sin capítulo',
+    (k.debutChapter ? `Cap. ${k.debutChapter} (${k.debutArc})` : 'Sin capítulo') + ` · aparece en ${c.chapters ?? '?'} cap.`,
   ];
 }
 
 function render() {
   const q = document.getElementById('q').value.trim().toLowerCase();
   const only = document.getElementById('onlyAnswers').checked;
-  const list = all.filter(c => (!only || c.canBeAnswer) &&
+  const tier = Number(document.getElementById('tier').value);
+  const list = all.filter(c => (!only || c.canBeAnswer) && (!tier || c.tier === tier) &&
     (!q || (c.name + ' ' + clueLine(c).join(' ')).toLowerCase().includes(q)));
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
@@ -65,7 +76,7 @@ function render() {
     const img = c.image
       ? `<img loading="lazy" src="${c.image}" alt="" onerror="this.classList.add('broken')">`
       : '<div class="ph">?</div>';
-    el.innerHTML = `${img}<div><div class="name"><a href="${c.wikiUrl}" target="_blank" rel="noopener">${c.name}</a></div>
+    el.innerHTML = `${img}<div><div class="name"><a href="${c.wikiUrl}" target="_blank" rel="noopener">${c.name}</a>${c.canBeAnswer ? `<span class="lv lv${c.tier}">${LV[c.tier]}</span>` : ''}</div>
       <div class="clues">${clueLine(c).join('<br>')}</div>
       ${c.canBeAnswer ? '' : `<span class="tag">${c.excludeReasons.join(', ')}</span>`}</div>`;
     grid.appendChild(el);
@@ -74,6 +85,7 @@ function render() {
 }
 document.getElementById('q').addEventListener('input', render);
 document.getElementById('onlyAnswers').addEventListener('change', render);
+document.getElementById('tier').addEventListener('change', render);
 </script>
 </body>
 </html>

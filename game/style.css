@@ -73,6 +73,41 @@ main { max-width: 1000px; margin: 0 auto; padding: 8px 20px 24px; }
 .mode-info { margin: 0 0 12px; text-align: center; color: var(--muted); font-size: 14px; }
 .mode-info b { color: var(--ink); }
 
+/* --- Dificultad --- */
+.lv1 { --lv: #2b8fb3; --lv-soft: #e3f2f8; --lv-ink: #fff; }      /* Grumete: celeste */
+.lv2 { --lv: #2c5aa0; --lv-soft: #e4ebf6; --lv-ink: #fff; }      /* Pirata: azul */
+.lv3 { --lv: #7140b8; --lv-soft: #eee6f8; --lv-ink: #fff; }      /* Supernova: violeta */
+.lv4 { --lv: #1d1b22; --lv-soft: #ebe7df; --lv-ink: var(--gold); } /* Yonkou: negro y dorado */
+.levels { margin: -4px 0 14px; }
+.levels-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.levels-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.levels-scale { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.levels-scale i {
+  display: inline-block; width: 64px; height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, #2b8fb3, #2c5aa0, #7140b8, #1d1b22);
+}
+.level-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.level {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 7px 4px 6px; border-radius: 10px; border: 2px solid var(--lv); background: var(--lv-soft);
+  color: var(--lv); font-weight: 800; font-size: 14px; line-height: 1.1; transition: transform .12s, box-shadow .12s;
+}
+.level.lv4 { color: var(--lv); }
+.level:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.12); }
+.level[aria-checked="true"] { background: var(--lv); color: var(--lv-ink); box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+.level .cnt { font-size: 11px; font-weight: 600; opacity: .85; }
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-bottom: 2px; }
+.bars span { width: 4px; border-radius: 1px; background: currentColor; opacity: .25; }
+.bars span:nth-child(1) { height: 4px; } .bars span:nth-child(2) { height: 7px; }
+.bars span:nth-child(3) { height: 10px; } .bars span:nth-child(4) { height: 12px; }
+.bars span.on { opacity: 1; }
+.level-desc { margin: 7px 0 0; text-align: center; font-size: 13px; color: var(--muted); min-height: 1.3em; }
+.lv-chip {
+  display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--lv); color: var(--lv-ink);
+  font-weight: 800; font-size: 12px; margin-right: 4px; vertical-align: 1px;
+}
+.levels-help li { margin-bottom: 2px; }
+
 .search { position: relative; }
 #guessInput {
   width: 100%; padding: 14px 16px; font-size: 17px; border-radius: 10px;
@@ -189,6 +224,8 @@ main { max-width: 1000px; margin: 0 auto; padding: 8px 20px 24px; }
 }
 
 @media (max-width: 640px) {
+  .level { font-size: 12px; padding: 6px 2px 5px; }
+  .levels-scale i { width: 40px; }
   :root { --cell: 78px; --cell-h: 72px; --first: 80px; --gap: 4px; }
   .top { padding: 14px 14px 4px; }
   .brand-title { font-size: 23px; }

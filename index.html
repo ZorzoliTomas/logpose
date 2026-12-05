@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log Pose · Adiviná el personaje de One Piece</title>
-<link rel="stylesheet" href="game/style.css?v=2">
+<link rel="stylesheet" href="game/style.css?v=3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f7f0e1' stroke='%230c1f35' stroke-width='3'/%3E%3Cpath d='M16 5 L20 16 L16 27 L12 16Z' fill='%23c9443b'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -39,6 +39,14 @@
 
 <main>
   <section class="panel play" aria-live="polite">
+    <div class="levels">
+      <div class="levels-head">
+        <span class="levels-title">Dificultad</span>
+        <span class="levels-scale" aria-hidden="true">más fácil <i></i> más difícil</span>
+      </div>
+      <div class="level-row" id="levels" role="radiogroup" aria-label="Dificultad"></div>
+      <p class="level-desc" id="levelDesc"></p>
+    </div>
     <p class="mode-info" id="modeInfo">Cargando tripulación…</p>
     <div class="search" id="search">
       <input id="guessInput" type="text" placeholder="Escribí el nombre de un personaje…" autocomplete="off"
@@ -92,6 +100,15 @@
     <li><b>▲ / ▼</b> en Recompensa y Debut: la del personaje secreto es mayor / menor (o debutó después / antes).</li>
   </ul>
   <p><b>Diario:</b> un personaje por día, el mismo para todos. <b>Libre:</b> jugá cuantas veces quieras.</p>
+  <p><b>Dificultad:</b> elige entre cuántos personajes sale el secreto. Cada nivel suma a los del anterior:</p>
+  <ul class="help-list levels-help">
+    <li><span class="lv-chip lv1">Grumete</span> los ~150 más conocidos.</li>
+    <li><span class="lv-chip lv2">Pirata</span> ~400: suma a los importantes de cada arco.</li>
+    <li><span class="lv-chip lv3">Supernova</span> ~800: suma secundarios con pocas apariciones.</li>
+    <li><span class="lv-chip lv4">Yonkou</span> todos, hasta los que salen en un par de viñetas.</li>
+  </ul>
+  <p class="muted">En el buscador siempre podés probar con cualquier personaje, sea del nivel que sea.
+     Cada dificultad tiene su propio personaje del día y sus propias estadísticas.</p>
   <p>Si te trabás, después de algunos intentos se desbloquean pistas: el nombre de su fruta,
      su cara pixelada y la inicial de su nombre.</p>
   <p class="muted">Las recompensas con ★ o ♛ son las que la Cross Guild le pone a los marines (★ = ฿100 M, ♛ = ฿1.000 M).</p>
@@ -116,6 +133,6 @@
   <p class="muted" id="poolInfo"></p>
 </dialog>
 
-<script src="game/app.js?v=2"></script>
+<script src="game/app.js?v=3"></script>
 </body>
 </html>
