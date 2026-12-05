@@ -399,15 +399,30 @@
     }
   }
 
-  function share() {
-    const t = BY_ID.get(game.targetId);
-    const sq = { ok: '🟩', partial: '🟨', no: '🟥', unk: '⬜' };
-    const lines = game.guesses.map(id => {
+  // Texto compacto para compartir: un cuadradito por intento según qué tan cerca estuvo
+  // (🟥 lejos, 🟧 algo, 🟨 cerca, 🟩 el correcto), sin revelar al personaje.
+  const SITE_URL = 'https://zorzolitomas.github.io/logpose/';
+  function shareText() {
+    const t = BY_ID.get(game.targetId), n = game.guesses.length;
+    const squares = game.guesses.map(id => {
+      if (id === game.targetId) return '🟩';
       const r = compare(t, BY_ID.get(id));
-      return [r.gender, r.race, r.affiliation, r.region, r.fruit, r.haki, r.bounty[0], r.debut[0]].map(s => sq[s]).join('');
+      const vals = [r.gender, r.race, r.affiliation, r.region, r.fruit, r.haki, r.bounty[0], r.debut[0]];
+      const score = vals.reduce((s, v) => s + (v === 'ok' ? 1 : v === 'partial' ? 0.5 : 0), 0);
+      return score >= 5 ? '🟨' : score >= 3 ? '🟧' : '🟥';
     });
-    const head = `Log Pose #${dayNumber()} · ${level().name} 🧭 ${game.status === 'won' ? `${game.guesses.length} intento${game.guesses.length === 1 ? '' : 's'}` : 'me rendí'}`;
-    const text = [head, ...lines].join('\n');
+    // Partidas muy largas: los primeros y el final, para que entre en una línea.
+    const trail = squares.length > 12 ? [...squares.slice(0, 10), '…', squares[squares.length - 1]] : squares;
+    const used = game.hints.filter(Boolean).length;
+    const tries = `${n} intento${n === 1 ? '' : 's'}`;
+    const result = game.status === 'won'
+      ? `✅ ${tries} · ${used ? `${used} pista${used === 1 ? '' : 's'}` : 'sin pistas'}`
+      : `❌ Me rendí tras ${tries}`;
+    return [`🧭 Log Pose #${dayNumber()} · ${level().name}`, result, trail.join(''), SITE_URL].join('\n');
+  }
+
+  function share() {
+    const text = shareText();
     const fallback = () => {
       // Sin permiso para el portapapeles: copiar a la vieja usanza.
       const ta = document.createElement('textarea');
