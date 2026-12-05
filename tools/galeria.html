@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galería de personajes · OnePieceDle</title>
+<style>
+  :root { --bg:#f5efe2; --card:#fffaf0; --ink:#2b2118; --muted:#7a6a58; --line:#e3d6bd; --accent:#b8322a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:1; background:var(--bg); border-bottom:1px solid var(--line);
+           padding:12px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  h1 { font-size:18px; margin:0 12px 0 0; }
+  input[type=search] { padding:6px 10px; border:1px solid var(--line); border-radius:6px; min-width:220px; background:#fff; }
+  label { color:var(--muted); display:flex; gap:6px; align-items:center; }
+  #stats { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+  main { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; padding:16px 20px; }
+  .card { display:flex; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .card.no { opacity:.55; }
+  .card img, .ph { width:64px; height:64px; border-radius:6px; flex:none; object-fit:cover; object-position:top; background:#e9dfcb; }
+  .ph { display:grid; place-items:center; color:var(--muted); font-size:22px; }
+  .card img.broken { outline:2px solid var(--accent); }
+  .name { font-weight:600; }
+  .name a { color:inherit; text-decoration:none; }
+  .name a:hover { text-decoration:underline; }
+  .clues { color:var(--muted); font-size:12px; }
+  .tag { display:inline-block; font-size:11px; padding:0 5px; border-radius:4px; background:#efe3cc; margin-top:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Galería de personajes</h1>
+  <input type="search" id="q" placeholder="Buscar nombre, afiliación, arco…">
+  <label><input type="checkbox" id="onlyAnswers" checked> Solo posibles respuestas</label>
+  <span id="stats">Cargando…</span>
+</header>
+<main id="grid"></main>
+<script>
+const fmt = n => n == null ? null : n.toLocaleString('es-AR');
+let all = [];
+fetch('../data/game_characters.json').then(r => r.json()).then(d => { all = d.characters; render(); });
+
+function clueLine(c) {
+  const k = c.clues;
+  const bounty = k.bounty ? `฿${fmt(k.bounty)}` : (k.bountyKnown ? 'Sin recompensa' : 'Recompensa ?');
+  return [
+    [k.gender, k.race || '?', k.region || '?'].join(' · '),
+    (k.affiliation || 'Sin afiliación') + (k.affiliationFormer ? ' (ex)' : ''),
+    [k.devilFruit.join('+') || 'Sin fruta', k.haki.length ? 'Haki: ' + k.haki.join(', ') : 'Sin haki'].join(' · '),
+    bounty,
+    k.debutChapter ? `Cap. ${k.debutChapter} (${k.debutArc})` : 'Sin capítulo',
+  ];
+}
+
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const only = document.getElementById('onlyAnswers').checked;
+  const list = all.filter(c => (!only || c.canBeAnswer) &&
+    (!q || (c.name + ' ' + clueLine(c).join(' ')).toLowerCase().includes(q)));
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (const c of list) {
+    const el = document.createElement('div');
+    el.className = 'card' + (c.canBeAnswer ? '' : ' no');
+    const img = c.image
+      ? `<img loading="lazy" src="${c.image}" alt="" onerror="this.classList.add('broken')">`
+      : '<div class="ph">?</div>';
+    el.innerHTML = `${img}<div><div class="name"><a href="${c.wikiUrl}" target="_blank" rel="noopener">${c.name}</a></div>
+      <div class="clues">${clueLine(c).join('<br>')}</div>
+      ${c.canBeAnswer ? '' : `<span class="tag">${c.excludeReasons.join(', ')}</span>`}</div>`;
+    grid.appendChild(el);
+  }
+  document.getElementById('stats').textContent = `${list.length} de ${all.length} personajes`;
+}
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('onlyAnswers').addEventListener('change', render);
+</script>
+</body>
+</html>

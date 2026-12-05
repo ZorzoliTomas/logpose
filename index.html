@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Pose · Adiviná el personaje de One Piece</title>
+<link rel="stylesheet" href="game/style.css?v=2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f7f0e1' stroke='%230c1f35' stroke-width='3'/%3E%3Cpath d='M16 5 L20 16 L16 27 L12 16Z' fill='%23c9443b'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="Log Pose, inicio">
+    <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" fill="#f7f0e1" stroke="#e7b54a" stroke-width="3"/>
+      <circle cx="24" cy="24" r="15" fill="none" stroke="#0c1f35" stroke-opacity=".25" stroke-width="1.5" stroke-dasharray="2 3"/>
+      <path class="needle" d="M24 7 L29 24 L24 41 L19 24Z" fill="#0c1f35"/>
+      <path class="needle" d="M24 7 L29 24 L19 24Z" fill="#c9443b"/>
+      <circle cx="24" cy="24" r="2.6" fill="#e7b54a"/>
+    </svg>
+    <span>
+      <span class="brand-title">Log Pose</span>
+      <span class="brand-sub">Adiviná el personaje de One Piece</span>
+    </span>
+  </a>
+  <nav class="modes" aria-label="Modo de juego">
+    <button type="button" data-mode="daily" class="mode active">Diario</button>
+    <button type="button" data-mode="free" class="mode">Libre</button>
+  </nav>
+  <div class="tools">
+    <button type="button" class="icon-btn" id="btnHelp" title="Cómo jugar" aria-label="Cómo jugar">?</button>
+    <button type="button" class="icon-btn" id="btnStats" title="Estadísticas" aria-label="Estadísticas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="btnSettings" title="Opciones" aria-label="Opciones">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="panel play" aria-live="polite">
+    <p class="mode-info" id="modeInfo">Cargando tripulación…</p>
+    <div class="search" id="search">
+      <input id="guessInput" type="text" placeholder="Escribí el nombre de un personaje…" autocomplete="off"
+             spellcheck="false" aria-label="Nombre del personaje" aria-autocomplete="list" aria-controls="suggestions" disabled>
+      <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+    </div>
+    <div class="play-bar">
+      <span class="attempts" id="attempts"></span>
+      <button type="button" class="link-btn" id="btnGiveUp" hidden>Rendirse</button>
+    </div>
+    <div class="hints" id="hints"></div>
+  </section>
+
+  <section class="panel result" id="result" hidden></section>
+
+  <section class="board" aria-label="Tus intentos">
+    <div class="board-scroll">
+      <div class="grid head" role="row">
+        <div>Personaje</div><div>Género</div><div>Raza</div><div>Afiliación</div><div>Región</div>
+        <div>Fruta del diablo</div><div>Haki</div><div>Recompensa</div><div>Debut</div>
+      </div>
+      <div id="rows"></div>
+    </div>
+  </section>
+
+  <section class="legend" aria-label="Referencias">
+    <span><i class="sw ok"></i>Correcto</span>
+    <span><i class="sw partial"></i>Parcial</span>
+    <span><i class="sw no"></i>Incorrecto</span>
+    <span><i class="sw unk"></i>Sin datos</span>
+    <span>▲▼ La respuesta es mayor / menor</span>
+  </section>
+</main>
+
+<footer class="foot">
+  Datos e imágenes de la <a href="https://onepiece.fandom.com" target="_blank" rel="noopener">One Piece Wiki</a>.
+  One Piece © Eiichiro Oda / Shueisha / Toei Animation. Proyecto personal de fan, sin fines de lucro.
+</footer>
+
+<dialog id="dlgHelp" class="dlg">
+  <form method="dialog"><button class="close" aria-label="Cerrar">×</button></form>
+  <h2>Cómo jugar</h2>
+  <p>Tenés que adivinar un personaje de One Piece. Escribí cualquier personaje: cada intento muestra sus datos
+     comparados con los del personaje secreto.</p>
+  <ul class="help-list">
+    <li><i class="sw ok"></i><b>Verde:</b> coincide.</li>
+    <li><i class="sw partial"></i><b>Amarillo:</b> coincide en parte. Ej.: comparten alguna afiliación (actual o pasada),
+        algún tipo de haki, los dos son de la Grand Line, o debutaron en el mismo arco.</li>
+    <li><i class="sw no"></i><b>Rojo:</b> no coincide.</li>
+    <li><i class="sw unk"></i><b>Gris:</b> la wiki no tiene ese dato.</li>
+    <li><b>▲ / ▼</b> en Recompensa y Debut: la del personaje secreto es mayor / menor (o debutó después / antes).</li>
+  </ul>
+  <p><b>Diario:</b> un personaje por día, el mismo para todos. <b>Libre:</b> jugá cuantas veces quieras.</p>
+  <p>Si te trabás, después de algunos intentos se desbloquean pistas: el nombre de su fruta,
+     su cara pixelada y la inicial de su nombre.</p>
+  <p class="muted">Las recompensas con ★ o ♛ son las que la Cross Guild le pone a los marines (★ = ฿100 M, ♛ = ฿1.000 M).</p>
+</dialog>
+
+<dialog id="dlgStats" class="dlg">
+  <form method="dialog"><button class="close" aria-label="Cerrar">×</button></form>
+  <h2>Estadísticas del modo diario</h2>
+  <div class="stats" id="statsBody"></div>
+</dialog>
+
+<dialog id="dlgSettings" class="dlg">
+  <form method="dialog"><button class="close" aria-label="Cerrar">×</button></form>
+  <h2>Opciones</h2>
+  <label class="toggle">
+    <input type="checkbox" id="optAnimeOnly">
+    <span>
+      <b>Sin spoilers del manga</b><br>
+      Solo personajes que ya aparecieron en el anime, en las respuestas y en el buscador.
+    </span>
+  </label>
+  <p class="muted" id="poolInfo"></p>
+</dialog>
+
+<script src="game/app.js?v=2"></script>
+</body>
+</html>
